@@ -32,24 +32,11 @@ $('#hero').ontouchend = e=>{
 
 const modal = $('#modal');
 function detail(work) {
-  let index=0;
   const img=modal.querySelector('img');
-  function show(step) {
-    index=(index+step+work.images.length)%work.images.length;
-    img.src=work.images[index];
-    img.alt=work.title;
-    modal.querySelector('span').textContent=work.title+(work.images.length>1?' · '+(index+1)+' / '+work.images.length:'');
-  }
-  for(const [id,step] of [['#prev',-1],['#next',1]]) {
-    $(id).hidden=work.images.length<2;
-    $(id).onclick=()=>show(step);
-  }
-  modal.onkeydown=e=>{
-    if(e.key==='ArrowLeft') show(-1);
-    if(e.key==='ArrowRight') show(1);
-  };
+  img.src=work.images[0];
+  img.alt=work.title;
+  modal.querySelector('span').textContent=work.title;
   img.onclick=()=>window.open(img.src,'_blank','noopener');
-  show(0);
   modal.showModal();
 }
 $('#close').onclick=()=>modal.close();
@@ -86,6 +73,19 @@ function render(){
       img.alt=work.title;
       img.loading='lazy';
       img.decoding='async';
+      let attempts=0;
+      img.onerror=()=>{
+        if(!img.isConnected)return;
+        if(attempts>=2){
+          img.onerror=null;
+          img.src=work.images[0];
+          return;
+        }
+        attempts++;
+        setTimeout(()=>{
+          if(img.isConnected)img.src=work.thumb+'?retry='+attempts;
+        },300*attempts);
+      };
       img.src=work.thumb;
       card.append(img);
       card.onclick=()=>detail(work);
